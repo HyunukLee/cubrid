@@ -615,6 +615,15 @@ qo_optimize_helper (QO_ENV * env)
   (void) add_hint (env, tree);
   add_using_index (env, tree->info.query.q.select.using_index);
 
+  env->mjoin_sort_skip = prm_get_bool_value (PRM_ID_OPTIMIZER_ENABLE_MERGE_JOIN);
+  for (n = 0; n < env->nnodes && !env->mjoin_sort_skip; n++)
+    {
+      if (QO_NODE_HINT (QO_ENV_NODE (env, n)) & PT_HINT_USE_MERGE)
+	{
+	  env->mjoin_sort_skip = true;
+	}
+    }
+
   /* adjust correlation level before analyzing term. TO_DO: add routines to adjust in mq_translate() */
   parser_walk_leaves (parser, tree, get_local_subqueries_pre, env, NULL, NULL);
 
@@ -7086,6 +7095,7 @@ qo_env_new (PARSER_CONTEXT * parser, PT_NODE * query)
   db_make_null (&QO_ENV_LIMIT_VALUE (env));
   env->limit_guessed = false;
   env->limit_guess_priced = false;
+  env->mjoin_sort_skip = false;
 
   assert (query->node_type == PT_SELECT);
   if (PT_SELECT_INFO_IS_FLAGED (query, PT_SELECT_INFO_COLS_SCHEMA)

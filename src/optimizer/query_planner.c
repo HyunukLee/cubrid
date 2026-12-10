@@ -2691,7 +2691,7 @@ qo_top_plan_new (QO_PLAN * plan)
 		  return plan;
 		}
 
-	      if (prm_get_bool_value (PRM_ID_OPTIMIZER_ENABLE_MERGE_JOIN) && all_distinct != PT_DISTINCT
+	      if (env->mjoin_sort_skip && all_distinct != PT_DISTINCT
 		  && group_by == NULL && !(found_instnum && (orderby_for || ordbynum_flag))
 		  && !tree->info.query.q.select.connect_by && !pt_has_analytic (parser, tree))
 		{
@@ -3708,8 +3708,8 @@ qo_iscan_order (QO_PLAN * plan)
 {
   int lead_seg;
 
-  /* with the parameter off the planner keeps planning merge joins over sorted temp files only */
-  if (!prm_get_bool_value (PRM_ID_OPTIMIZER_ENABLE_MERGE_JOIN) || qo_iscan_sort_segs (plan, &lead_seg, 1) != 1)
+  /* with neither the parameter nor USE_MERGE, merge joins keep reading sorted temp files only */
+  if (!plan->info->env->mjoin_sort_skip || qo_iscan_sort_segs (plan, &lead_seg, 1) != 1)
     {
       return QO_UNORDERED;
     }
@@ -5289,7 +5289,7 @@ qo_mjoin_input_sorted (QO_PLAN * input, QO_EQCLASS * order, BITSET * join_terms,
   *sort_uncharged = false;
   *term_cnt = 0;
 
-  if (!prm_get_bool_value (PRM_ID_OPTIMIZER_ENABLE_MERGE_JOIN) || input == NULL || input->has_sort_limit
+  if (input == NULL || !input->info->env->mjoin_sort_skip || input->has_sort_limit
       || order == QO_UNORDERED || input->order != order)
     {
       return false;
@@ -19530,8 +19530,7 @@ qo_is_full_iscan_candidate (QO_ENV * env, QO_NODE * node, QO_NODE_INDEX_ENTRY * 
   QO_INDEX_ENTRY *index_entryp = ni_entryp->head;
   TP_DOMAIN *col_type;
 
-  if (!prm_get_bool_value (PRM_ID_OPTIMIZER_ENABLE_MERGE_JOIN)
-      || (QO_NODE_HINT (node) & (PT_HINT_USE_NL | PT_HINT_USE_IDX | PT_HINT_USE_HASH)))
+  if (!env->mjoin_sort_skip || (QO_NODE_HINT (node) & (PT_HINT_USE_NL | PT_HINT_USE_IDX | PT_HINT_USE_HASH)))
     {
       return false;
     }

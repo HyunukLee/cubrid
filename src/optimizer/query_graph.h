@@ -994,6 +994,9 @@ struct qo_env
   bool limit_guessed;
   bool limit_guess_priced;
 
+  /* index order feeds merge join inputs and skips their sorts: the parameter is on or a node has USE_MERGE */
+  bool mjoin_sort_skip;
+
   /* true if we should consider generating SORT-LIMIT plans */
   QO_SORT_LIMIT_USE use_sort_limit;
   /*
